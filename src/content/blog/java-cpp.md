@@ -2,6 +2,7 @@
 title: 'Bridging Java to C++: Idiomatic Differences and Best Practices'
 description: 'Best practices and ideas that one may consider adopting when transitioning from Java to C++.'
 pubDate: 'Aug 8 2025'
+updatedDate: 'Dec 19 2026'
 heroImage: '../../assets/java-cpp/hero.svg'
 ---
 
@@ -29,7 +30,7 @@ This is valid code, but note that this is a heap allocation. In C++, we can choo
 Type instance;
 ```
 
-This form is often preferred in C++, as it avoids the overhead of dynamic allocation and indirection.
+Prefer this form in C++, as it avoids the overhead of dynamic allocation and indirection.
 
 However, there are times you cannot stack-allocate, such as in the following situations:
 
@@ -41,13 +42,11 @@ However, there are times you cannot stack-allocate, such as in the following sit
 
 Unlike Java, C++ does not have a garbage collector. This provides the programmer control over the precise lifetime of objects.
 
-This means it is the programmer's responsibility to manually call 'delete' for any objects that were previously allocated via 'new' when they are no longer in use. Failing to do so properly can lead to several issues such as memory leaks, use-after-free bugs, or double-free bugs.
+This means it is the programmer's responsibility to manually call `delete` for any objects that were previously allocated via `new` when they are no longer in use. Failing to do so properly can lead to several issues such as memory leaks, use-after-free bugs, or double-free bugs.
 
 To simplify this memory management, make use of scope-based resource management (RAII). RAII stands for "Resource Acquisition Is Initialization". Simply put, this means whoever initialises a resource is considered the owner of that resource, and is thus responsible for deallocating it later on.
 
 Instead of trusting users to call a close, destroy, or similar "cleanup" method, write this logic in the destructor. This is where you close files, free pointers, and do any other cleanup that should happen at the end of the object's lifetime. The destructor will automatically be called, and you can be assured that no resources will be leaked.
-
-(For the purpose of demonstrating RAII, the following example explicitly calls new and delete, and keeps track of a raw pointer (C pointer). However, in modern C++ you would typically use "smart pointers" which automate this and make it less error-prone.)
 
 ```cpp
 class ResourceManager
@@ -77,12 +76,32 @@ int main()
 }
 ```
 
+This class has a problem, though: it is not safe to copy. In Java, code like `a = b` makes both variables refer to the same object. In C++, it copies the object's fields, so we would get two objects holding the same pointer, and both destructors would try to delete it.
+
+Smart pointers solve this. Here is the same class using `std::unique_ptr`:
+
+```cpp
+class ResourceManager
+{
+public:
+    ResourceManager()
+    {
+        resource = std::make_unique<int>(0);
+    }
+
+private:
+    std::unique_ptr<int> resource;
+};
+```
+
+We no longer need to write a destructor, and trying to copy a `ResourceManager` is now a compile error. We also avoid  calling `new` and `delete` ourselves, which is easy to get wrong.
+
 In order of preference, generally use:
 
 1. stack allocation - simple and automatic
 2. smart pointer to heap:
-	- std::unique_ptr - for exclusive ownership
-	- std::shared_ptr - for shared ownership (managed via reference counting)
+	- `std::unique_ptr` - for exclusive ownership
+	- `std::shared_ptr` - for shared ownership (managed via reference counting)
 3. raw pointer to heap - avoid unless necessary, requires manual delete
 
 Smart pointers come from the \<memory\> standard header (see the next section on ownership for more info).
@@ -91,9 +110,9 @@ Smart pointers come from the \<memory\> standard header (see the next section on
 
 Smart pointers are useful not only because they automate memory cleanup, but also because they make it much clearer who owns the resource being pointed to.
 
-A unique_ptr is named as such because it is the only pointer to a resource: it cannot be copied, only moved. (Its copy constructor is deleted.) At the end of its containing scope, it will free the resource automatically. There is no confusion about who owns the resource and who is supposed to free it.
+A `unique_ptr` is named as such because it is the only pointer to a resource: it cannot be copied, only moved. Its copy constructor is deleted. At the end of its containing scope, it will free the resource automatically. There is no confusion about who owns the resource and who is supposed to free it.
 
-Another smart pointer, shared_ptr, also automates memory management, but it allows for more complex lifetimes that can extend beyond the current stack scope. shared_ptr is used when you need multiple owning references to the same resource. (An owning reference is one that causes the lifetime of the resource to extend, i.e. it increments the reference count.) It internally uses reference counting, and frees the underlying memory once the reference count reaches zero. Use shared_ptr when unique_ptr doesn't suit your lifetime requirements.
+Another smart pointer, `shared_ptr`, also automates memory management, but it allows for more complex lifetimes that can extend beyond the current stack scope. `shared_ptr` is used when you need multiple owning references to the same resource. An owning reference is one that causes the lifetime of the resource to extend, i.e. it increments the reference count. `shared_ptr` frees the underlying memory once the reference count reaches zero. Use `shared_ptr` when `unique_ptr` doesn't suit your lifetime requirements.
 
 To learn more about smart pointers, you may refer to the [cppreference page about the \<memory\> header](https://en.cppreference.com/w/cpp/memory.html).
 
@@ -101,7 +120,7 @@ To learn more about smart pointers, you may refer to the [cppreference page abou
 
 C++ gives you the freedom to choose your programming paradigm: object orientation isn't your only option. C++ allows object-oriented, procedural, and functional programming styles. You don't have to use a class if all you need is a free function, or some public fields without functionality.
 
-Classes with just a single method and no fields can be replaced by free functions if you wish. Similarly, classes with fields and no methods can be replaced by structures for clarity (which have public member access by default).
+Classes with just a single method and no fields can be replaced by free functions. Similarly, classes with fields and no methods can be replaced by structures for clarity (which have public member access by default).
 
 ```cpp
 // Instead of this...
@@ -122,7 +141,7 @@ struct Point2D
 };
 ```
 
-Structs can also have things like constructors and methods that classes can, so you may use them if you feel it makes more sense. I personally use structs to indicate that I'm actually more interested in the data rather than the functionality.
+Structs can also have things like constructors and methods, just like classes. I use structs when I care more about the data than the functionality.
 
 ## Pass-by-value vs. Pass-by-reference
 
