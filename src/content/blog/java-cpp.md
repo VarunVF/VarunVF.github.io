@@ -108,8 +108,8 @@ Classes with just a single method and no fields can be replaced by free function
 class Point2D
 {
 public:
-    int x() const;
-    int y() const;
+    int getX() const;
+    int getY() const;
 
 private:
     int x, y;
