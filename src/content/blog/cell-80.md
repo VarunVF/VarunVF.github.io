@@ -39,7 +39,7 @@ When the interpreter encounters an error, such as an invalid operation, it canno
 
 Here is an example showing a simple loop (you may have to scroll to see the last column).
 
-```c80
+```plaintext
 +###############################################################################
 +###############################################################################
 +###############################################################################
@@ -66,7 +66,7 @@ I initially believed Hello World in this language would take hundreds of lines. 
 The interpreter, rules, and examples are [available on GitHub](https://github.com/VarunVF/cell-80).
 Still, I figured a fitting way to conclude this article was my Hello World program, which is included below in all of its horror.
 
-```c80
+```plaintext
 ###########+##################################################################+#
 ###########+##################################################################+#
 ###########+##################################################################+#
