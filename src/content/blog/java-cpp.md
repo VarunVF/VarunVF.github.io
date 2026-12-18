@@ -76,7 +76,7 @@ int main()
 }
 ```
 
-This class has a problem, though: it is not safe to copy. In Java, code like `a = b` makes both variables refer to the same object. In C++, it copies the object's fields, so we would get two objects holding the same pointer, and both destructors would try to delete it.
+This class has a problem, though: it is not safe to copy. In Java, if `a` and `b` are objects, then `a = b` makes both refer to the same object. In C++, it copies the object's fields, so we would get two objects holding the same pointer, and both destructors would try to delete it.
 
 Smart pointers solve this. Here is the same class using `std::unique_ptr`:
 
@@ -94,7 +94,9 @@ private:
 };
 ```
 
-We no longer need to write a destructor, and trying to copy a `ResourceManager` is now a compile error. We also avoid  calling `new` and `delete` ourselves, which is easy to get wrong.
+Smart pointers come from the \<memory\> standard header.
+
+We no longer need to write a destructor, and trying to copy a `ResourceManager` is now a compile error. We also avoid calling `new` and `delete` ourselves, which is easy to get wrong.
 
 In order of preference, generally use:
 
@@ -104,13 +106,11 @@ In order of preference, generally use:
 	- `std::shared_ptr` - for shared ownership (managed via reference counting)
 3. raw pointer to heap - avoid unless necessary, requires manual delete
 
-Smart pointers come from the \<memory\> standard header (see the next section on ownership for more info).
-
 ### An important note about ownership
 
 Smart pointers are useful not only because they automate memory cleanup, but also because they make it much clearer who owns the resource being pointed to.
 
-A `unique_ptr` is named as such because it is the only pointer to a resource: it cannot be copied, only moved. Its copy constructor is deleted. At the end of its containing scope, it will free the resource automatically. There is no confusion about who owns the resource and who is supposed to free it.
+A `unique_ptr` is named as such because it is the only pointer to a resource: it cannot be copied, only moved. At the end of its containing scope, it will free the resource automatically. There is no confusion about who owns the resource and who is supposed to free it.
 
 Another smart pointer, `shared_ptr`, also automates memory management, but it allows for more complex lifetimes that can extend beyond the current stack scope. `shared_ptr` is used when you need multiple owning references to the same resource. An owning reference is one that causes the lifetime of the resource to extend, i.e. it increments the reference count. `shared_ptr` frees the underlying memory once the reference count reaches zero. Use `shared_ptr` when `unique_ptr` doesn't suit your lifetime requirements.
 
@@ -184,39 +184,28 @@ void printValues(const std::vector<int> &nums) {
 }
 ```
 
-What if we don't mark the parameter as const&, and try to pass a const vector argument, such as below?
+To see how this helps, suppose we accidentally modify the vector inside `printValues`:
 
 ```cpp
-#include <iostream>
-#include <vector>
-
-void printValues(std::vector<int> &nums) {
+void printValues(const std::vector<int> &nums) {
     for (int number : nums)
         std::cout << number << "\n";
-}
 
-int main()
-{
-    const std::vector<int> myNumbers = { 1, 2, 3 };
-    printValues(myNumbers);
+    nums.push_back(4);  // Oops: printing shouldn't change the vector
 }
 ```
 
-We get a compile error about the const qualifier being discarded, which is not allowed (below output from x86-64 gcc 15.1).
+Because `nums` is a const reference, this doesn't compile:
 
 ```
-<source>: In function 'int main()':
-<source>:13:17: error: binding reference of type 'std::vector<int>&' to 'const std::vector<int>' discards qualifiers
-   13 |     printValues(myNumbers);
-      |                 ^~~~~~~~~
-<source>:5:36: note: initializing argument 1 of 'void printValues(std::vector<int>&)'
-    5 | void printValues(std::vector<int> &nums) {
-      |                  ~~~~~~~~~~~~~~~~~~^~~~
+error: passing 'const std::vector<int>' as 'this' argument discards qualifiers
 ```
 
-The compiler has saved us from passing the const vector to a function which, according to the function signature, could potentially modify the vector.
+In other words, we promised not to modify `nums`, but `push_back` would modify it. Without `const`, this code would compile, and every call to `printValues` would silently add a 4 to the caller's vector.
 
-Const-correctness, if adhered to correctly, would also prevent us from calling non-const methods on the vector such as push_back inside our function.
+For the same reason, the compiler won't let you pass a `const` vector to a function that takes a non-const reference, since that function could modify it.
+
+*Coming from Java:* this is different from `final`. A `final List<Integer>` parameter cannot be reassigned, but you can still call `add()` on it. A const reference in C++ prevents you from modifying the object through it.
 
 ---
 
