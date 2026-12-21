@@ -2,10 +2,13 @@
 title: 'Is Python Really That Slow?'
 description: 'Or is it just your code?'
 pubDate: 'May 14 2026'
+updatedDate: 'Dec 21 2026'
 heroImage: '../../assets/is-python-slow/hero.svg'
 ---
 
-Recently, I was working on a project in Python that deals with different painting/image manipulation applications and their file formats, such as Clip Studio Paint, GIMP, and more. While working on support for Photoshop files, I quickly reached a point where my code was a lot slower than it should have been.
+Recently, I was working on a project in Python that deals with different painting/image manipulation applications and their file formats, such as Clip Studio Paint, GIMP, and more. It's called `brush_converter`, and it's [available on GitHub](https://github.com/VarunVF/brush_converter).
+
+While working on support for Photoshop files, I quickly reached a point where my code was a lot slower than it should have been.
 
 At first, I wanted to jump to the conclusion that surely Python must have been the reason for the slowdown. Python doesn't exactly have a reputation for being fast. Today, there are other languages like Rust that potentially offer similar expressiveness with much higher speeds. It's even possible to write a component in Rust to be used in Python, using PyO3 and `maturin`.
 
@@ -15,7 +18,7 @@ At first, I wanted to jump to the conclusion that surely Python must have been t
 
 At some point, I faced a problem where I needed to extract some brush parameters and image data from Photoshop's brush file format, which has a rather complex structure. The file uses a version of **PackBits run-length encoding (RLE)** to store the brush image data.
 
-One block of PackBits encoded data starts with a control byte which tells you how to deal with the data: **repeat** a byte a certain number of times, or do a **literal** copy a sequence of bytes. Since every control byte can change the "mode" (literal vs. repeat), you can't easily vectorize the whole thing with one command.
+One block of PackBits encoded data starts with a control byte which tells you how to deal with the data: **repeat** a byte a certain number of times, or do a **literal** copy of a sequence of bytes. Since every control byte can change the "mode" (literal vs. repeat), you can't easily vectorize the whole thing with one command.
 
 When I first implemented the parser, the execution time for a particular test file was over 14 seconds. It really shouldn't have taken that long as it was a relatively simple test file with only 15 brush images - Photoshop brushes found online often contain hundreds.
 
@@ -329,5 +332,7 @@ These are the results using a test file with 15 brushes. Each brush has dimensio
 The lesson here isn't that Python is 'fast enough' for everything, but that we should never blame the language before we've taken an honest look at our code. By reducing over 4 million `read` calls to just 30, and replacing manual byte-churning with slicing, I achieved a nearly 3x speedup without adding a single dependency. Poorly written I/O code can make _any_ language look slow.
 
 However, looking at the final profile, `_decode_pixels` still takes 2.2 seconds. If this were a performance-critical production environment, this is where one might reach for things like PyO3 to squeeze out that last bit of performance.
+
+As of today, `brush_converter` supports loading from Photoshop brush files. Saving isn't supported yet, but it's one of the future goals I have for this project.
 
 Have you ever blamed a language for a bottleneck only to find a simple fix later?
