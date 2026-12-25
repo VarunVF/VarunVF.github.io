@@ -2,7 +2,7 @@
 layout: ../layouts/IndexLayout.astro
 ---
 
-# VarunVF's Projects
+# Varun's Projects
 
 Welcome to my blog!
 
